@@ -127,6 +127,16 @@ resource "azurerm_container_registry_task" "container_registry_tasks" {
     }
   }
 
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
+
   dynamic "timer_trigger" {
     for_each = each.value.timer_trigger != null ? each.value.timer_trigger : []
     content {

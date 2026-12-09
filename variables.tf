@@ -71,6 +71,11 @@ Optional:
         - name (required)
         - repository_url (required)
         - source_type (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
     - timer_trigger (block):
         - enabled (optional)
         - name (required)
@@ -158,11 +163,338 @@ EOT
       repository_url = string
       source_type    = string
     })))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
     timer_trigger = optional(list(object({
       enabled  = optional(bool)
       name     = string
       schedule = string
     })))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        can(regex("^[\\w-]*$", v.name))
+      )
+    ])
+    error_message = "must match ^[\\w-]*$"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.platform == null || (contains(["Linux", "Windows"], v.platform.os))
+      )
+    ])
+    error_message = "must be one of: Linux, Windows"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.platform == null || (v.platform.architecture == null || (contains(["amd64", "arm", "arm64", "386", "x86"], v.platform.architecture)))
+      )
+    ])
+    error_message = "must be one of: amd64, arm, arm64, 386, x86"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.platform == null || (v.platform.variant == null || (contains(["v8", "v7", "v6"], v.platform.variant)))
+      )
+    ])
+    error_message = "must be one of: v8, v7, v6"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.docker_step == null || (length(v.docker_step.dockerfile_path) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.docker_step == null || (length(v.docker_step.context_path) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.docker_step == null || (length(v.docker_step.context_access_token) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.docker_step == null || (v.docker_step.target == null || (length(v.docker_step.target) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.file_step == null || (length(v.file_step.task_file_path) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.file_step == null || (v.file_step.value_file_path == null || (length(v.file_step.value_file_path) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.file_step == null || (v.file_step.context_path == null || (length(v.file_step.context_path) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.file_step == null || (v.file_step.context_access_token == null || (length(v.file_step.context_access_token) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.encoded_step == null || (length(v.encoded_step.task_content) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.encoded_step == null || (v.encoded_step.value_content == null || (length(v.encoded_step.value_content) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.encoded_step == null || (v.encoded_step.context_path == null || (length(v.encoded_step.context_path) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.encoded_step == null || (v.encoded_step.context_access_token == null || (length(v.encoded_step.context_access_token) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.base_image_trigger == null || (length(v.base_image_trigger.name) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.base_image_trigger == null || (contains(["All", "Runtime"], v.base_image_trigger.type))
+      )
+    ])
+    error_message = "must be one of: All, Runtime"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.base_image_trigger == null || (v.base_image_trigger.update_trigger_endpoint == null || (length(v.base_image_trigger.update_trigger_endpoint) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.base_image_trigger == null || (v.base_image_trigger.update_trigger_payload_type == null || (contains(["Default", "Token"], v.base_image_trigger.update_trigger_payload_type)))
+      )
+    ])
+    error_message = "must be one of: Default, Token"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.source_trigger == null || alltrue([for item in v.source_trigger : (length(item.name) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.source_trigger == null || alltrue([for item in v.source_trigger : (alltrue([for x in item.events : contains(["commit", "pullrequest"], x)]))])
+      )
+    ])
+    error_message = "must be one of: commit, pullrequest"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.source_trigger == null || alltrue([for item in v.source_trigger : (contains(["Github", "VisualStudioTeamService"], item.source_type))])
+      )
+    ])
+    error_message = "must be one of: Github, VisualStudioTeamService"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.source_trigger == null || alltrue([for item in v.source_trigger : (length(item.repository_url) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.source_trigger == null || alltrue([for item in v.source_trigger : (item.authentication == null || (contains(["OAuth", "PAT"], item.authentication.token_type)))])
+      )
+    ])
+    error_message = "must be one of: OAuth, PAT"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.source_trigger == null || alltrue([for item in v.source_trigger : (item.authentication == null || (length(item.authentication.token) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.source_trigger == null || alltrue([for item in v.source_trigger : (item.authentication == null || (item.authentication.refresh_token == null || (length(item.authentication.refresh_token) > 0)))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.source_trigger == null || alltrue([for item in v.source_trigger : (item.authentication == null || (item.authentication.scope == null || (length(item.authentication.scope) > 0)))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.timer_trigger == null || alltrue([for item in v.timer_trigger : (length(item.name) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.timer_trigger == null || alltrue([for item in v.timer_trigger : (length(item.schedule) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.registry_credential == null || (v.registry_credential.source == null || (contains(["Default", "None"], v.registry_credential.source.login_mode)))
+      )
+    ])
+    error_message = "must be one of: Default, None"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.registry_credential == null || (v.registry_credential.custom == null || alltrue([for item in v.registry_credential.custom : (length(item.login_server) > 0)]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.registry_credential == null || (v.registry_credential.custom == null || alltrue([for item in v.registry_credential.custom : (item.username == null || (length(item.username) > 0))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.registry_credential == null || (v.registry_credential.custom == null || alltrue([for item in v.registry_credential.custom : (item.password == null || (length(item.password) > 0))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.agent_setting == null || (contains([2], v.agent_setting.cpu))
+      )
+    ])
+    error_message = "must be one of: 2"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.agent_pool_name == null || (length(v.agent_pool_name) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.log_template == null || (length(v.log_template) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.timeout_in_seconds == null || (v.timeout_in_seconds >= 300 && v.timeout_in_seconds <= 28800)
+      )
+    ])
+    error_message = "must be between 300 and 28800"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_registry_tasks : (
+        v.tags == null || (length(v.tags) <= 50)
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
